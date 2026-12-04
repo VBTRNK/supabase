@@ -16,11 +16,11 @@ application code, and local database tests.
 2. Keep each migration in `supabase/migrations/` immutable once applied.
 3. A tool schema change requires the same SQL file in this catalogue and in
    the owning tool repository. `scripts/verify-catalog.ps1` checks the current
-   KUT and Cogitster copies.
+   KUT, Cogitster, cnc and tfh-admin copies.
 4. Live migrations go through `.github/workflows/apply-migrations.yml`
    (README): a kut backup under an hour old, a plan in which every pending
    migration has a byte-identical copy in its tool's repo at the dispatched
-   ref (KUT, cnc) and all from one tool, the owner's approval of the `production`
+   ref (KUT, cnc, tfh-admin) and all from one tool, the owner's approval of the `production`
    environment, then the push. Its database password exists only as that
    environment's secret.
 5. Never use `migration repair` to hide an unexpected version. Investigate the
