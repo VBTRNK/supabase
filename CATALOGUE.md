@@ -1873,3 +1873,42 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   second device and get the run; a made-up code finds nothing.
   **Rollback:** `drop schema cnc cascade;` (nothing else depends on it; the
   sequence goes with the schema).
+- `20261203120000_tfh_admin_foundation.sql` (**catalogued, not yet applied**;
+  TFH Admin, `VBTRNK/tfh-admin` ADR-003 / ADR-004 / ADR-008, PR
+  `VBTRNK/tfh-admin#8`, tracking issue `VBTRNK/tfh-admin#2`). The first
+  migration for schema `tfh_admin`. Creates `tfh_admin.admins` (grant lifecycle
+  `none -> active -> revoked` final, owner-only `grant_admin` / `revoke_admin`
+  with reason and audit event), `is_admin()`, `my_access()`, `settings`
+  (seeded with default fee 300 cents, Monday 18, Friday 30 provisional,
+  `Europe/Amsterdam`), `players`, `player_aliases` (normalized unique labels),
+  `sessions` (unique date with fee/capacity snapshot), append-only
+  `audit_events` (`UPDATE`/`DELETE` refused by trigger), and admin-checked
+  `security definer` RPCs with `search_path = ''`. Every object is explicitly
+  revoked from `public`, `anon`, `authenticated`, and `service_role` on
+  creation; `authenticated` receives schema `USAGE`, admin-RLS `SELECT` on
+  operational tables (never `admins`), and `EXECUTE` only on the allow-listed
+  functions. Nothing is reachable through `PUBLIC` (keeps FLUT's backup-role
+  audit clean) and shared global default privileges stay untouched.
+  **Tier: additive** (a new isolated schema; nothing existing changes, no
+  existing data touched).
+  **Route:** the `apply-migrations` workflow (`VBTRNK/tfh-admin` ADR-004; the
+  `tfh_admin_ref` input from PR #109, merged first). After #109 and this PR
+  merge: re-run `catalogue-parity` on `VBTRNK/tfh-admin#8`, take a fresh KUT
+  backup, then dispatch with this catalogue commit on `main`, `kut_ref=main`,
+  `cnc_ref=main`, and `tfh_admin_ref=e51d25ee2720392afcc466469b3ad0b5a044722e`;
+  the plan must list only this file, tool `tfh-admin`. Then add `tfh_admin` to
+  the Data API's exposed schemas (keeping all existing schemas) and set Vercel
+  Production env vars before merging `VBTRNK/tfh-admin#8`.
+  **Evidence:** `VBTRNK/tfh-admin#8` `verify` and `audit` CI green (46 pgTAP
+  assertions including effective-rights sweep over every object in `tfh_admin`
+  and unprivileged-role check, 5 direct Data API HTTP security probes as anon /
+  non-admin / revoked admin / `service_role`, 4 authenticated Playwright E2E
+  flows incl. A21 local-scope sign-out). Copies are byte-identical; SHA-256
+  `8d2347facca26320326f046a65cb5070bbb5801b9849762fd3e1e40e7a99d902`.
+  **Smoke (owner):** read-only hosted grant query confirms zero `anon` /
+  `PUBLIC` / `service_role` privileges and no direct writes in `tfh_admin`
+  (A02); signed in without a grant sees `/no-access`; after owner runs
+  `tfh_admin.grant_admin` for own account, empty overview loads (A01); A03 and
+  KUT sign-in (A21) pass.
+  **Rollback:** `drop schema tfh_admin cascade;` (nothing else depends on it;
+  safe only before real records exist).

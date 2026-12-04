@@ -108,7 +108,8 @@ $expectedSources = @(
   @{ File = "20261024000000_academy_lifecycle.sql"; Source = Join-Path $parentDirectory "kut\supabase\migrations\20261024000000_academy_lifecycle.sql" },
   @{ File = "20261025000000_midweek_named_trialists.sql"; Source = Join-Path $parentDirectory "kut\supabase\migrations\20261025000000_midweek_named_trialists.sql" },
   @{ File = "20261026000000_midweek_saved_byes.sql"; Source = Join-Path $parentDirectory "kut\supabase\migrations\20261026000000_midweek_saved_byes.sql" },
-  @{ File = "20261118120000_cnc_saves.sql"; Source = Join-Path $parentDirectory "cnc\supabase\migrations\20261118120000_cnc_saves.sql" }
+  @{ File = "20261118120000_cnc_saves.sql"; Source = Join-Path $parentDirectory "cnc\supabase\migrations\20261118120000_cnc_saves.sql" },
+  @{ File = "20261203120000_tfh_admin_foundation.sql"; Source = Join-Path $parentDirectory "tfh-admin\supabase\migrations\20261203120000_tfh_admin_foundation.sql" }
 )
 
 foreach ($entry in $expectedSources) {
