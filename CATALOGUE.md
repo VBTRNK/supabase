@@ -1912,3 +1912,50 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   KUT sign-in (A21) pass.
   **Rollback:** `drop schema tfh_admin cascade;` (nothing else depends on it;
   safe only before real records exist).
+- `20261204120000_tfh_admin_roster_and_ledger.sql` (**catalogued, not yet
+  applied**; TFH Admin, `VBTRNK/tfh-admin` ADR-003 / ADR-004 / ADR-006, PR
+  `VBTRNK/tfh-admin#9`, tracking issue `VBTRNK/tfh-admin#2`, S3). Adds
+  `sessions.roster_version` (optimistic concurrency), `audit_events.operation_id`
+  (partial unique index for idempotent replay), `tfh_admin.registrations`
+  (unique `(session_id, player_id)`, `confirmed` / `waitlisted` / `withdrawn`,
+  `waitlist_position` 1..500), append-only `tfh_admin.ledger_entries` (signed
+  integer euro cents, `charge` / `charge_reversal`, unique `reversal_of_id`,
+  unique `operation_id`, `prevent_ledger_mutation` trigger refusing `UPDATE` /
+  `DELETE` / `TRUNCATE` even for owner roles, and `validate_ledger_entry_insert`
+  trigger enforcing at most one active charge per registration while allowing
+  reconfirmation after reversal), and three `security definer` (`search_path = ''`)
+  admin-checked RPCs: `confirm_roster` (row-locked, `operation_id` replay first,
+  Europe/Amsterdam session-date guard, `roster_version` check, explicit entries
+  applied before automatic waitlist placements so gapped `R2`/`R5` reserves stay
+  intact), `correct_registration` (audited late addition, withdrawal, promotion,
+  or reconfirmation), and `list_sessions_summary` (Postgres aggregation beyond
+  PostgREST's 1,000-row API cap). Every new table, trigger, and function is
+  explicitly revoked from `public`, `anon`, `authenticated`, and `service_role`;
+  `authenticated` receives only admin-RLS `SELECT` on `registrations` and
+  `ledger_entries` and `EXECUTE` on the three new RPCs (11 allow-listed
+  authenticated RPCs total). Nothing is reachable through `PUBLIC` (keeps FLUT's
+  backup-role audit clean) and shared global default privileges stay untouched.
+  **Tier: additive** (new tables, columns, triggers, and RPCs inside `tfh_admin`
+  only; no existing live records exist before go-live per Decision 1, and no
+  other schema is touched).
+  **Route:** the `apply-migrations` workflow (`VBTRNK/tfh-admin` ADR-004). After
+  this PR merges: re-run `catalogue-parity` on `VBTRNK/tfh-admin#9`, take a fresh
+  KUT backup, then dispatch with this catalogue commit on `main`, `kut_ref=main`,
+  `cnc_ref=main`, and `tfh_admin_ref=e63da117946449693d417bf313f23e9f0e1ca367`;
+  the plan must list only this file, tool `tfh-admin`. Run post-apply A02 grant
+  query and A21 check before merging `VBTRNK/tfh-admin#9`.
+  **Evidence:** `VBTRNK/tfh-admin#9` `verify`, `scan`, and `audit` CI green
+  (32 unit tests, 4 hook tests, 11 CSP/unconfigured E2E, 83 pgTAP assertions
+  across 3 files including effective-rights sweep over every object in
+  `tfh_admin` and unprivileged-role check, 12 direct Data API & physical
+  2-connection concurrency probes, 7 authenticated Playwright E2E flows incl.
+  A04, A06–A11, A18, A21, A22 at 360 px / 200% text). Copies are byte-identical;
+  SHA-256 `4216a56f0dacce81b6c96c8444b4834b9f276fb5f6a5dc3ac1cfd2458b9650f9`.
+  **Smoke (owner):** read-only hosted grant query confirms zero `anon` /
+  `PUBLIC` / `service_role` privileges, RLS enabled on all 8 tables, no direct
+  writes, and exactly 11 allow-listed authenticated RPCs (A02); KUT sign-in
+  unaffected (A21).
+  **Rollback (only before live financial records exist):** drop the three new
+  RPCs, `ledger_entries`, `registrations`, the two trigger functions,
+  `audit_events_operation_id_uidx`, `audit_events.operation_id`, and
+  `sessions.roster_version` (exact DDL in the migration header).
