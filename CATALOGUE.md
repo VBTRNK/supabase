@@ -1873,7 +1873,13 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   second device and get the run; a made-up code finds nothing.
   **Rollback:** `drop schema cnc cascade;` (nothing else depends on it; the
   sequence goes with the schema).
-- `20261203120000_tfh_admin_foundation.sql` (**catalogued, not yet applied**;
+- `20261203120000_tfh_admin_foundation.sql` (**applied 2026-12-04** by
+  `apply-migrations` run 47323604688, catalogue `cd37505`, after kut backup
+  run 47323123052, 4 minutes old at the push; the plan listed only this file,
+  tool `tfh-admin`; afterwards 98 migrations matched local and remote with
+  none pending. `tfh_admin` added to the Data API's exposed schemas the same
+  day. Smoke passed: the A02 grant query, A01 (owner portion), A03 and A21;
+  see `VBTRNK/tfh-admin#2` (S2 checkpoint).
   TFH Admin, `VBTRNK/tfh-admin` ADR-003 / ADR-004 / ADR-008, PR
   `VBTRNK/tfh-admin#8`, tracking issue `VBTRNK/tfh-admin#2`). The first
   migration for schema `tfh_admin`. Creates `tfh_admin.admins` (grant lifecycle
@@ -1912,8 +1918,13 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   KUT sign-in (A21) pass.
   **Rollback:** `drop schema tfh_admin cascade;` (nothing else depends on it;
   safe only before real records exist).
-- `20261204120000_tfh_admin_roster_and_ledger.sql` (**catalogued, not yet
-  applied**; TFH Admin, `VBTRNK/tfh-admin` ADR-003 / ADR-004 / ADR-006, PR
+- `20261204120000_tfh_admin_roster_and_ledger.sql` (**applied 2026-12-04**
+  by `apply-migrations` run 47449917817, catalogue `dd62139`, after kut
+  backup run 47449565991, 3 minutes old at the push; the plan listed only
+  this file, tool `tfh-admin`; afterwards 99 migrations matched local and
+  remote with none pending. Smoke passed: the A02 grant query (exactly 11
+  allow-listed RPCs) and A21; see `VBTRNK/tfh-admin#2` (S3 checkpoint). TFH
+  Admin, `VBTRNK/tfh-admin` ADR-003 / ADR-004 / ADR-006, PR
   `VBTRNK/tfh-admin#9`, tracking issue `VBTRNK/tfh-admin#2`, S3). Adds
   `sessions.roster_version` (optimistic concurrency), `audit_events.operation_id`
   (partial unique index for idempotent replay), `tfh_admin.registrations`
@@ -1959,7 +1970,14 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   RPCs, `ledger_entries`, `registrations`, the two trigger functions,
   `audit_events_operation_id_uidx`, `audit_events.operation_id`, and
   `sessions.roster_version` (exact DDL in the migration header).
-- `20261218120000_lift_tracker_init.sql` (**catalogued, not yet applied**;
+- `20261218120000_lift_tracker_init.sql` (**applied 2026-12-18** by
+  `apply-migrations` run 50288447294, catalogue `cb57120`, `lift_tracker_ref`
+  `6ef6b3d`, after kut backup run 50287592820, 6 minutes old at the push; the
+  plan listed only this file, tool `lift-tracker`; afterwards 100 migrations
+  matched local and remote with none pending. `lift_tracker` added to the
+  Data API's exposed schemas and the allow-list seeded the same day. Smoke
+  passed: the read-only grant query (9 checks), the owner's sign-in to the
+  empty app, and KUT sign-in; see `VBTRNK/lift-tracker#7` (S2 checkpoint).
   Lift Tracker, `VBTRNK/lift-tracker` ADR-003 / ADR-004 / ADR-005 / ADR-012,
   its S2 PR, tracking issue `VBTRNK/lift-tracker#7`). The first migration for
   schema `lift_tracker`. Creates the allow-list `allowed_users` (no grants, no

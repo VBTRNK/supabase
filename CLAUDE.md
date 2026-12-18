@@ -52,10 +52,11 @@ Every catalogued migration, with its tier, backup, pre- and post-push
 [`CATALOGUE.md`](CATALOGUE.md). Add new entries there, never here, so this
 file stays orientation.
 
-**Latest applied migration:** Crime & Crown's `20261118120000_cnc_saves.sql`
-(catalogue PR #104), applied 2026-11-18 by the `apply-migrations` workflow
-(the first cnc migration, with `cnc_ref` from #105); nothing pending
-afterwards. Verification and rollback: CATALOGUE.md.
+**Latest applied migration:** Lift Tracker's
+`20261218120000_lift_tracker_init.sql` (catalogue PR #112), applied
+2026-12-18 by the `apply-migrations` workflow (the first lift-tracker
+migration, with `lift_tracker_ref` from #112); nothing pending afterwards.
+Verification and rollback: CATALOGUE.md.
 
 ## Repo status
 
