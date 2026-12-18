@@ -1959,3 +1959,40 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   RPCs, `ledger_entries`, `registrations`, the two trigger functions,
   `audit_events_operation_id_uidx`, `audit_events.operation_id`, and
   `sessions.roster_version` (exact DDL in the migration header).
+- `20261218120000_lift_tracker_init.sql` (**catalogued, not yet applied**;
+  Lift Tracker, `VBTRNK/lift-tracker` ADR-003 / ADR-004 / ADR-005 / ADR-012,
+  its S2 PR, tracking issue `VBTRNK/lift-tracker#7`). The first migration for
+  schema `lift_tracker`. Creates the allow-list `allowed_users` (no grants, no
+  policies: only `postgres` reads or changes it; ships empty),
+  `is_allowed()` (`security definer`, `search_path = ''`), `workouts` (one row
+  per finished workout, `exercises` jsonb, `source` / `routine_key` /
+  `import_key` checks, partial unique `(owner_id, import_key)`) and
+  `body_metrics` (unique `(owner_id, logged_date)`, weight or waist or both).
+  Every policy needs `owner_id = auth.uid()` and an allow-list row. Every
+  object is explicitly revoked from `public`, `anon`, `authenticated` and
+  `service_role`; `authenticated` gets schema `USAGE`, `SELECT` / `INSERT` /
+  `DELETE` on `workouts` (no `UPDATE`), `SELECT` / `INSERT` / `UPDATE` /
+  `DELETE` on `body_metrics`, and `EXECUTE` on `is_allowed()` only. Shared
+  global default privileges stay untouched. `owner_id` references
+  `auth.users` with `on delete cascade`.
+  **Tier: additive** (a new isolated schema; nothing existing changes).
+  **Route:** the `apply-migrations` workflow with the `lift_tracker_ref`
+  input added in this PR. After this PR merges: re-run `catalogue-parity` on
+  the lift-tracker PR, take a fresh KUT backup, then dispatch with this
+  catalogue commit on `main`, `kut_ref=main` and `lift_tracker_ref=<the
+  lift-tracker PR's head SHA>`; the plan must list only this file, tool
+  `lift-tracker`. Then add `lift_tracker` to the Data API's exposed schemas
+  (keeping all existing schemas) and insert the owner's id into
+  `lift_tracker.allowed_users` before merging the lift-tracker PR.
+  **Evidence:** the lift-tracker PR's `verify` runs 101 pgTAP assertions in 3
+  files (an effective-rights sweep over every object in `lift_tracker`;
+  owner, second-account and `anon` access to both tables; every constraint,
+  including the same-day upsert that keeps unsubmitted fields), 70 unit tests
+  and 4 hook tests. Copies are byte-identical; SHA-256
+  `f22db74c61a1950d3e5186853a2e262ed6e83d3a89c6d6b201ee3c8a99d96288`.
+  **Smoke (owner):** a read-only hosted grant query shows no `anon`, `PUBLIC`
+  or `service_role` rights in `lift_tracker` and no `authenticated` rights on
+  `allowed_users`; the owner signs in and sees the empty app; KUT sign-in
+  still works.
+  **Rollback:** `drop schema lift_tracker cascade;` (nothing else depends on
+  it; safe only before real records exist).

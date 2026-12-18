@@ -1,15 +1,18 @@
 name: apply-migrations
 
 # Applies catalogued migrations to the shared hosted project (VBTRNK/kut
-# ADR-144, VBTRNK/cnc ADR-010, VBTRNK/tfh-admin ADR-004). Dispatch it with a
-# catalogue commit on main and, per tool, the commit that holds the same
-# migration files (`kut_ref`, `cnc_ref`, `tfh_admin_ref`; each defaults to
-# main, a tool's PR head SHA before it merges).
+# ADR-144, VBTRNK/cnc ADR-010, VBTRNK/tfh-admin ADR-004, VBTRNK/lift-tracker
+# ADR-004). Dispatch it with a catalogue commit on main and, per tool, the
+# commit that holds the same migration files (`kut_ref`, `cnc_ref`,
+# `tfh_admin_ref`, `lift_tracker_ref`; each defaults to main, a tool's PR
+# head SHA before it merges).
 #
 # - plan: runs `migration list` and `db push --dry-run` at that commit, and
 #   refuses any pending migration without a byte-identical copy in its tool's
-#   repo at that tool's ref. An empty `cnc_ref` or `tfh_admin_ref` refuses
-#   that tool's migrations.
+#   repo at that tool's ref. An empty `cnc_ref`, `tfh_admin_ref` or
+#   `lift_tracker_ref` refuses that tool's migrations. While a tool's main
+#   has no migrations directory yet, `main` leaves that tool out; a SHA
+#   without one fails.
 # - apply: plans the same commit again and needs the identical list, then a
 #   kut backup under an hour old, then runs `db push` and checks nothing is
 #   left pending. Skipped when nothing is pending.
@@ -37,6 +40,10 @@ on:
         description: VBTRNK/tfh-admin commit with the same migrations (the tfh-admin PR's head SHA, or main); empty refuses tfh-admin migrations
         required: false
         default: main
+      lift_tracker_ref:
+        description: VBTRNK/lift-tracker commit with the same migrations (the lift-tracker PR's head SHA, or main); empty refuses lift-tracker migrations
+        required: false
+        default: main
 
 permissions:
   contents: read
@@ -51,8 +58,9 @@ env:
   KUT_REF: ${{ inputs.kut_ref }}
   CNC_REF: ${{ inputs.cnc_ref }}
   TFH_ADMIN_REF: ${{ inputs.tfh_admin_ref }}
+  LIFT_TRACKER_REF: ${{ inputs.lift_tracker_ref }}
   # The tools whose migrations this dispatch may apply, as <tool>=<migrations-dir>.
-  OWNERS: kut=.kut/supabase/migrations${{ inputs.cnc_ref != '' && ' cnc=.cnc/supabase/migrations' || '' }}${{ inputs.tfh_admin_ref != '' && ' tfh-admin=.tfh-admin/supabase/migrations' || '' }}
+  OWNERS: kut=.kut/supabase/migrations${{ inputs.cnc_ref != '' && ' cnc=.cnc/supabase/migrations' || '' }}${{ inputs.tfh_admin_ref != '' && ' tfh-admin=.tfh-admin/supabase/migrations' || '' }}${{ inputs.lift_tracker_ref != '' && ' lift-tracker=.lift-tracker/supabase/migrations' || '' }}
 
 jobs:
   plan:
@@ -69,6 +77,7 @@ jobs:
           [[ "$KUT_REF" == main || "$KUT_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "kut_ref must be main or a full commit SHA." >&2; exit 1; }
           [[ -z "$CNC_REF" || "$CNC_REF" == main || "$CNC_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "cnc_ref must be empty, main or a full commit SHA." >&2; exit 1; }
           [[ -z "$TFH_ADMIN_REF" || "$TFH_ADMIN_REF" == main || "$TFH_ADMIN_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "tfh_admin_ref must be empty, main or a full commit SHA." >&2; exit 1; }
+          [[ -z "$LIFT_TRACKER_REF" || "$LIFT_TRACKER_REF" == main || "$LIFT_TRACKER_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "lift_tracker_ref must be empty, main or a full commit SHA." >&2; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.catalogue_sha }}
@@ -101,6 +110,14 @@ jobs:
           path: .tfh-admin
           sparse-checkout: supabase/migrations
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: inputs.lift_tracker_ref != ''
+        with:
+          repository: VBTRNK/lift-tracker
+          ref: ${{ inputs.lift_tracker_ref }}
+          path: .lift-tracker
+          sparse-checkout: supabase/migrations
+          persist-credentials: false
       - id: plan
         name: Plan
         env:
@@ -115,7 +132,8 @@ jobs:
             dir=${spec#*=}
             if [[ -d "$dir" ]]; then
               owners+=("$spec")
-            elif [[ "$spec" != tfh-admin=* || "$TFH_ADMIN_REF" != main ]]; then
+            elif [[ "$spec" != tfh-admin=* || "$TFH_ADMIN_REF" != main ]] \
+              && [[ "$spec" != lift-tracker=* || "$LIFT_TRACKER_REF" != main ]]; then
               owners+=("$spec")
             fi
           done
@@ -127,7 +145,7 @@ jobs:
             echo "count=$(wc -l < "$RUNNER_TEMP/plan.txt")"
           } >> "$GITHUB_OUTPUT"
           {
-            echo "### Plan for \`$CATALOGUE_SHA\` (kut \`$KUT_REF\`, cnc \`${CNC_REF:-none}\`, tfh-admin \`${TFH_ADMIN_REF:-none}\`)"
+            echo "### Plan for \`$CATALOGUE_SHA\` (kut \`$KUT_REF\`, cnc \`${CNC_REF:-none}\`, tfh-admin \`${TFH_ADMIN_REF:-none}\`, lift-tracker \`${LIFT_TRACKER_REF:-none}\`)"
             if [[ -s "$RUNNER_TEMP/plan.txt" ]]; then
               echo; echo '```'; cat "$RUNNER_TEMP/plan.txt"; echo '```'
             else
@@ -179,6 +197,14 @@ jobs:
           path: .tfh-admin
           sparse-checkout: supabase/migrations
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: inputs.lift_tracker_ref != ''
+        with:
+          repository: VBTRNK/lift-tracker
+          ref: ${{ inputs.lift_tracker_ref }}
+          path: .lift-tracker
+          sparse-checkout: supabase/migrations
+          persist-credentials: false
       - name: Plan again and require the approved list
         run: |
           set -euo pipefail
@@ -188,7 +214,8 @@ jobs:
             dir=${spec#*=}
             if [[ -d "$dir" ]]; then
               owners+=("$spec")
-            elif [[ "$spec" != tfh-admin=* || "$TFH_ADMIN_REF" != main ]]; then
+            elif [[ "$spec" != tfh-admin=* || "$TFH_ADMIN_REF" != main ]] \
+              && [[ "$spec" != lift-tracker=* || "$LIFT_TRACKER_REF" != main ]]; then
               owners+=("$spec")
             fi
           done
@@ -214,7 +241,8 @@ jobs:
             dir=${spec#*=}
             if [[ -d "$dir" ]]; then
               owners+=("$spec")
-            elif [[ "$spec" != tfh-admin=* || "$TFH_ADMIN_REF" != main ]]; then
+            elif [[ "$spec" != tfh-admin=* || "$TFH_ADMIN_REF" != main ]] \
+              && [[ "$spec" != lift-tracker=* || "$LIFT_TRACKER_REF" != main ]]; then
               owners+=("$spec")
             fi
           done
