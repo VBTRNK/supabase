@@ -11,11 +11,11 @@ Central migration catalogue for the single shared VibeTrunk Supabase project.
 3. Review and merge the catalogue PR. For KUT, the order is in
    `docs/RELEASING.md` of `VBTRNK/kut`: its migration PR's database tests
    pass first, and its `catalogue-parity` check turns green only after this
-   merge. Crime & Crown (`AGENTS.md` "Database" in `VBTRNK/cnc`) and TFH
-   Admin (`docs/decisions.md` ADR-004 in `VBTRNK/tfh-admin`) follow the same
-   order.
+   merge. Crime & Crown (`AGENTS.md` "Database" in `VBTRNK/cnc`), TFH
+   Admin and Lift Tracker (`docs/decisions.md` ADR-004 in
+   `VBTRNK/tfh-admin` and `VBTRNK/lift-tracker`) follow the same order.
 4. Apply with the **`apply-migrations`** workflow (KUT ADR-144, cnc ADR-010,
-   tfh-admin ADR-004):
+   tfh-admin ADR-004, lift-tracker ADR-004):
 
    ```powershell
    gh workflow run backup.yml -R VBTRNK/kut   # a backup under an hour old
@@ -23,16 +23,17 @@ Central migration catalogue for the single shared VibeTrunk Supabase project.
      -f catalogue_sha=<catalogue main SHA> -f kut_ref=<kut PR head SHA>
    ```
 
-   `cnc_ref` and `tfh_admin_ref` default to `main`; before a tool's
-   migration PR merges, pass `-f cnc_ref=<cnc PR head SHA>` or
-   `-f tfh_admin_ref=<tfh-admin PR head SHA>` instead, and `-f kut_ref=main`
-   if KUT has nothing pending.
+   `cnc_ref`, `tfh_admin_ref` and `lift_tracker_ref` default to `main`;
+   before a tool's migration PR merges, pass `-f cnc_ref=<cnc PR head SHA>`,
+   `-f tfh_admin_ref=<tfh-admin PR head SHA>` or
+   `-f lift_tracker_ref=<lift-tracker PR head SHA>` instead, and
+   `-f kut_ref=main` if KUT has nothing pending.
 
    Approve the `production` environment once to see the plan (the job summary
    lists every pending file, its SHA-256 and its tool), then again to apply
    it. The plan refuses any pending migration without a byte-identical copy in
    its tool's repo at the dispatched ref (`VBTRNK/kut`, `VBTRNK/cnc`,
-   `VBTRNK/tfh-admin`), and a
+   `VBTRNK/tfh-admin`, `VBTRNK/lift-tracker`), and a
    plan that mixes tools: each run applies one tool's migrations, so a failure
    in one never stops another's apply partway. When two tools have migrations
    pending, dispatch with the catalogue commit that added the earliest, then
