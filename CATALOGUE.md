@@ -2014,3 +2014,35 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   still works.
   **Rollback:** `drop schema lift_tracker cascade;` (nothing else depends on
   it; safe only before real records exist).
+- `20261223120000_lift_tracker_edit_workouts.sql` (**catalogued, not yet
+  applied**; Lift Tracker, `VBTRNK/lift-tracker` ADR-004 / ADR-007 / ADR-008 /
+  ADR-012, `VBTRNK/lift-tracker#68`, issue `VBTRNK/lift-tracker#34`). Lets the
+  owner edit a finished workout logged in the app. Adds
+  `lift_tracker.workouts.revision` (`integer not null default 1`, checked
+  `>= 1`; existing rows get 1), column-level `UPDATE` for `authenticated` on
+  `title`, `note`, `exercises` and `revision` only (still no table-level
+  `UPDATE`), and the policy `workouts_owner_update`: `owner_id = auth.uid()`,
+  an allow-list row and `source <> 'strong_import'`, in `using` and
+  `with check`. `anon` and `service_role` still get nothing. The running app
+  neither reads nor writes the column.
+  **Tier: additive** (one column with a default, grants and one policy, inside
+  `lift_tracker` only; no stored value changes).
+  **Route:** the `apply-migrations` workflow. After this PR merges: re-run
+  `catalogue-parity` on `VBTRNK/lift-tracker#68`, take a fresh KUT backup, then
+  dispatch with this catalogue commit on `main`, `kut_ref=main` and
+  `lift_tracker_ref=<VBTRNK/lift-tracker#68's head SHA>`; the plan must list
+  only this file, tool `lift-tracker`. Merge the lift-tracker PR after the
+  apply.
+  **Evidence:** the lift-tracker PR's `verify` runs 118 pgTAP assertions in 3
+  files (the rights sweep with the exact updatable columns; edits by the
+  owner, a second account and a removed owner; refusal of every other column
+  and of imports; the revision check), 20 local-stack tests including two
+  saves at once from one revision, 280 unit tests and 4 hook tests. The
+  rollback was run locally in a transaction that was undone. Copies are
+  byte-identical; SHA-256
+  `8b98821e986c89c986fb4a09c9141465f670544bcb251527096d3e7b62087bc9`.
+  **Smoke (owner):** edit a workout from History on the phone and see the
+  change there; an imported workout shows no `Edit`; KUT sign-in still works.
+  **Rollback:** deploy the app without editing first, then drop the policy,
+  revoke the column grants and drop `revision` (exact SQL in the migration
+  header). Edits already made stay.
