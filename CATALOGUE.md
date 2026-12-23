@@ -2014,9 +2014,15 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   still works.
   **Rollback:** `drop schema lift_tracker cascade;` (nothing else depends on
   it; safe only before real records exist).
-- `20261223120000_lift_tracker_edit_workouts.sql` (**catalogued, not yet
-  applied**; Lift Tracker, `VBTRNK/lift-tracker` ADR-004 / ADR-007 / ADR-008 /
-  ADR-012, `VBTRNK/lift-tracker#68`, issue `VBTRNK/lift-tracker#34`). Lets the
+- `20261223120000_lift_tracker_edit_workouts.sql` (**applied 2026-12-23** by
+  `apply-migrations` run 51370975219, catalogue `1e73c3b`, `lift_tracker_ref`
+  `4a71057`, after kut backup run 51370347753, 2 minutes old at the push; the
+  plan listed only this file, tool `lift-tracker`; afterwards 101 migrations
+  matched local and remote with none pending. The owner's smoke passed the
+  same day on the phone, after `VBTRNK/lift-tracker#68` merged: an edit from
+  History, no `Edit` on an import, and KUT sign-in. Lift Tracker,
+  `VBTRNK/lift-tracker` ADR-004 / ADR-007 / ADR-008 / ADR-012,
+  `VBTRNK/lift-tracker#68`, issue `VBTRNK/lift-tracker#34`). Lets the
   owner edit a finished workout logged in the app. Adds
   `lift_tracker.workouts.revision` (`integer not null default 1`, checked
   `>= 1`; existing rows get 1), column-level `UPDATE` for `authenticated` on
