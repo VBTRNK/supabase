@@ -2052,9 +2052,14 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   **Rollback:** deploy the app without editing first, then drop the policy,
   revoke the column grants and drop `revision` (exact SQL in the migration
   header). Edits already made stay.
-- `20261225120000_lift_tracker_routine_templates.sql` (**catalogued, not yet
-  applied**; Lift Tracker, `VBTRNK/lift-tracker` ADR-003 / ADR-004 / ADR-005 /
-  ADR-007 / ADR-012 / ADR-014, `VBTRNK/lift-tracker#75`, issue
+- `20261225120000_lift_tracker_routine_templates.sql` (**applied 2026-12-25**
+  by `apply-migrations` run 51857923982, catalogue `8ec2040`,
+  `lift_tracker_ref` `22eefb1`, after kut backup run 51857539917, 2 minutes
+  old at the push; the plan listed only this file, tool `lift-tracker`;
+  afterwards 102 migrations matched local and remote with none pending.
+  `VBTRNK/lift-tracker#75` merged as `e6f0294`; phone smoke pending. Lift
+  Tracker, `VBTRNK/lift-tracker` ADR-003 / ADR-004 / ADR-005 / ADR-007 /
+  ADR-012 / ADR-014, `VBTRNK/lift-tracker#75`, issue
   `VBTRNK/lift-tracker#33`). Stores arbitrary-N routine templates and
   configurable rotation per owner. Creates `lift_tracker.routine_templates`
   (`owner_id`, `routine_key`, `title`, `position`, `in_rotation`, `slots`

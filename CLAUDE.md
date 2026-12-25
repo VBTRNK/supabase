@@ -53,9 +53,9 @@ Every catalogued migration, with its tier, backup, pre- and post-push
 file stays orientation.
 
 **Latest applied migration:** Lift Tracker's
-`20261223120000_lift_tracker_edit_workouts.sql` (catalogue PR #114), applied
-2026-12-23 by the `apply-migrations` workflow; nothing pending afterwards.
-Verification and rollback: CATALOGUE.md.
+`20261225120000_lift_tracker_routine_templates.sql` (catalogue PR #116),
+applied 2026-12-25 by the `apply-migrations` workflow; nothing pending
+afterwards. Verification and rollback: CATALOGUE.md.
 
 ## Repo status
 
