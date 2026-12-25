@@ -112,7 +112,8 @@ $expectedSources = @(
   @{ File = "20261203120000_tfh_admin_foundation.sql"; Source = Join-Path $parentDirectory "tfh-admin\supabase\migrations\20261203120000_tfh_admin_foundation.sql" },
   @{ File = "20261204120000_tfh_admin_roster_and_ledger.sql"; Source = Join-Path $parentDirectory "tfh-admin\supabase\migrations\20261204120000_tfh_admin_roster_and_ledger.sql" },
   @{ File = "20261218120000_lift_tracker_init.sql"; Source = Join-Path $parentDirectory "lift-tracker\supabase\migrations\20261218120000_lift_tracker_init.sql" },
-  @{ File = "20261223120000_lift_tracker_edit_workouts.sql"; Source = Join-Path $parentDirectory "lift-tracker\supabase\migrations\20261223120000_lift_tracker_edit_workouts.sql" }
+  @{ File = "20261223120000_lift_tracker_edit_workouts.sql"; Source = Join-Path $parentDirectory "lift-tracker\supabase\migrations\20261223120000_lift_tracker_edit_workouts.sql" },
+  @{ File = "20261225120000_lift_tracker_routine_templates.sql"; Source = Join-Path $parentDirectory "lift-tracker\supabase\migrations\20261225120000_lift_tracker_routine_templates.sql" }
 )
 
 foreach ($entry in $expectedSources) {
