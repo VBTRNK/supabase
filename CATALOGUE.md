@@ -2052,3 +2052,45 @@ bumps the "Latest applied migration" line in `CLAUDE.md`.
   **Rollback:** deploy the app without editing first, then drop the policy,
   revoke the column grants and drop `revision` (exact SQL in the migration
   header). Edits already made stay.
+- `20261225120000_lift_tracker_routine_templates.sql` (**catalogued, not yet
+  applied**; Lift Tracker, `VBTRNK/lift-tracker` ADR-003 / ADR-004 / ADR-005 /
+  ADR-007 / ADR-012 / ADR-014, `VBTRNK/lift-tracker#75`, issue
+  `VBTRNK/lift-tracker#33`). Stores arbitrary-N routine templates and
+  configurable rotation per owner. Creates `lift_tracker.routine_templates`
+  (`owner_id`, `routine_key`, `title`, `position`, `in_rotation`, `slots`
+  jsonb array of 1–30 items, `revision >= 1`, `updated_at`, primary key
+  `(owner_id, routine_key)`), enables RLS, revokes all privileges from
+  `public`, `anon`, `authenticated` and `service_role`, grants
+  `SELECT`/`INSERT`/`UPDATE`/`DELETE` to `authenticated` only, and adds four
+  `PERMISSIVE` policies requiring `owner_id = (select auth.uid())` and
+  `(select lift_tracker.is_allowed())`. Widens
+  `lift_tracker.workouts.routine_key` (`workouts_routine_key_check`) from
+  `('A', 'B')` to any trimmed `^[A-Za-z0-9_-]+$` key (1–64 chars) while
+  `workouts_source_shape` keeps `routine_key is not null` iff
+  `source = 'preset'`. `anon` and `service_role` still get nothing. The
+  running app continues working unchanged before and after apply.
+  **Tier: additive** (one new table with RLS and a strictly relaxed check
+  constraint inside `lift_tracker` only; no stored row changes).
+  **Route:** the `apply-migrations` workflow. After this PR merges: re-run
+  `catalogue-parity` on `VBTRNK/lift-tracker#75`, take a fresh KUT backup,
+  then dispatch with this catalogue commit on `main`, `kut_ref=main` and
+  `lift_tracker_ref=22eefb14a25d506eae8ea09e345c9c89417508c3`; the plan must
+  list only this file, tool `lift-tracker`. Merge the lift-tracker PR after
+  the apply.
+  **Evidence:** the lift-tracker PR's `verify` runs 169 pgTAP assertions in 3
+  files (18 rights-sweep assertions covering `routine_templates`, 86 access
+  assertions covering owner, other allow-listed user, off-list user and
+  `anon`, and 65 constraint assertions covering every `routine_templates`
+  check and the widened `workouts_routine_key_check`), 30 local-stack tests
+  including a 10x concurrent save race and real PostgREST `PGRST205` probe,
+  352 unit tests and 4 hook tests. The rollback was run locally in a
+  transaction that was undone. Copies are byte-identical; SHA-256
+  `b5b1b3eb0df1546ef4f0b9f11012200a211445776a12fe86f4abc8277d8ba099`.
+  **Smoke (owner):** open Home online on the phone (refreshing the offline
+  snapshot to `SNAPSHOT_VERSION = 2`), open `/routines`, save a routine
+  change or new template and confirm it appears on Home; KUT sign-in still
+  works.
+  **Rollback:** deploy the app without `/routines` first, then drop
+  `lift_tracker.routine_templates` (keep the widened
+  `workouts_routine_key_check` if any finished workout uses a non-A/B key;
+  exact SQL in the migration header).
